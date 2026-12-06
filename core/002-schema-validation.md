@@ -1,3 +1,5 @@
+> **Superseded by netfyr/specs#32.**
+
 # Feature Specification: Schema Validation
 
 Implement JSON Schema-based validation for network entity state, including field definitions, writability tracking, and entity type inference. Without schema validation, typos in field names (e.g., `mtt` instead of `mtu`) or attempts to set read-only hardware properties would only surface as confusing backend errors or silent no-ops. Validating early -- before any system changes -- gives clear, actionable error messages. The schema also serves as the authoritative definition of the data model for each entity type.
