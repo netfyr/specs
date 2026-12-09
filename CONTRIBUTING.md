@@ -23,3 +23,14 @@ For terminal or Cockpit features, use the [TUI board](https://specs.netfyr.io/?n
 or [Cockpit board](https://specs.netfyr.io/?ns=netfyr%2Fcockpit). Each publishes
 to its own repository. The [development guide](https://netfyr.io/development/)
 covers the workflow across projects.
+
+## Contribution license
+
+By submitting a contribution to this repository, including a specification
+submitted through SpecDoc, you agree to license your contribution under the
+[Apache License, Version 2.0](LICENSE). You must hold the necessary rights or
+be authorized by the rights holder to make that grant.
+
+Identify third-party material and its license when submitting it, and retain
+its copyright notices and license terms. A contribution does not change
+separately identified licenses or grant rights in the netfyr name or marks.

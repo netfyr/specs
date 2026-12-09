@@ -40,7 +40,7 @@ Numbers carry their method: version, hardware, workload, and how to reproduce. A
 
 ## I7: Marks are licensed separately from the code
 
-The logo, the wordmark, and the name are not covered by the code's MIT license. Assets live in the repository under an explicit, separate license so a fork knows what it may keep. A fork may take the code; it does not inherit the name.
+The logo, the wordmark, and the name are not covered by the code's Apache-2.0 license. Assets live in the repository under an explicit, separate license so a fork knows what it may keep. A fork may take the code; it does not inherit the name.
 
 ## I8: The channels list is the channels list
 
