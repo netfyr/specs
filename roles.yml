@@ -31,7 +31,7 @@
   "login": "tyll"
 - "id": "5049614"
   "login": "vbenes"
-"feedback-bot": "net-deepseek"
+"feedback-bot": "net-qwen"
 "areas":
 - "workspace"
 - "testing"
