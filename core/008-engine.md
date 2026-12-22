@@ -1,4 +1,4 @@
-<!-- specdoc-publication:eyJib2R5SGFzaCI6IjYxMzRmMWU2MGNmMjZhNTI5MTQ4NzllNGY2ZTJlNWIzYjE1Yzc5MDRiYzM4MDI3ZjA5ZWVkM2RlMjdhNDZkYTIiLCJjYW5kaWRhdGUiOiI3OTQ3NjgxYjQ5ZDA1MjJhMmExNjgwY2Q0NDQ1MGUwODRhMmY3NWNiYzEzNGJjNmNmMjMyY2ExNTU4ZDc4MGJhIiwiZm9ybWF0IjoxLCJuYW1lc3BhY2UiOiJuZXRmeXIvc3BlY3MiLCJub3RlSWQiOiIxbHo1MWg0TE9GIiwicmVsYXRpb25zIjp7ImRlcGVuZHNPbiI6W3sibiI6MTAsIm5zIjoibmV0ZnlyL3NwZWNzIn0seyJuIjoxMiwibnMiOiJuZXRmeXIvc3BlY3MifSx7Im4iOjE2LCJucyI6Im5ldGZ5ci9zcGVjcyJ9LHsibiI6MTcsIm5zIjoibmV0ZnlyL3NwZWNzIn0seyJuIjoxOCwibnMiOiJuZXRmeXIvc3BlY3MifSx7Im4iOjIyLCJucyI6Im5ldGZ5ci9zcGVjcyJ9LHsibiI6MjMsIm5zIjoibmV0ZnlyL3NwZWNzIn0seyJub3RlSWQiOiJJcUJhS2l0ejIzIn1dLCJzdXBlcnNlZGVzIjpudWxsfSwic3VibWlzc2lvbiI6ImYyNjlkOTM5LTYwZTQtNDBhNy05NWRlLTRjNTkwZjY4OWI3YiJ9 -->
+<!-- specdoc-publication:eyJib2R5SGFzaCI6ImMxMGI3YmJiMDBjZWEzNDE1YzlmNzNjNTQ4OWQwYTQxNjJhNjlkMmNkNWFjMDFjMzJhNzc1ZDkwMGIxNDk0OTkiLCJjYW5kaWRhdGUiOiI4MTFhYWYwMjBkZTFhMTE1OWIzYTZmNjA0ODMzYWIwZThiNDIzYTQ2MWIyNzFjOTQ2ZTZkM2RmODEzNTRmZDU2IiwiZm9ybWF0IjoxLCJuYW1lc3BhY2UiOiJuZXRmeXIvc3BlY3MiLCJub3RlSWQiOiIxbHo1MWg0TE9GIiwicmVsYXRpb25zIjp7ImRlcGVuZHNPbiI6W3sibiI6MTIsIm5zIjoibmV0ZnlyL3NwZWNzIn0seyJuIjoxNiwibnMiOiJuZXRmeXIvc3BlY3MifSx7Im4iOjE3LCJucyI6Im5ldGZ5ci9zcGVjcyJ9LHsibiI6MTgsIm5zIjoibmV0ZnlyL3NwZWNzIn0seyJuIjoyMiwibnMiOiJuZXRmeXIvc3BlY3MifV0sInN1cGVyc2VkZXMiOm51bGx9LCJzdWJtaXNzaW9uIjoiNTA4YmFkMWQtZTcyYi00NDc2LWI1NDYtNjY5NzRmMjdjY2ZlIn0 -->
 
 # Feature Specification: Engine
 
@@ -57,6 +57,21 @@ A caller inspects the plan and backend validation without changing the system.
 2. **Given** target or capability validation failures, **When** preview runs, **Then** the preview result retains the `DryRunReport` failures and reconciliation diagnostics, and no planned operation is counted as a successful write.
 3. **Given** identical inputs, **When** callers use `diff` or `plan`, **Then** both return the same preview output.
 
+### User Story 4 - Apply and Preview In-Memory Policies (Priority: P0)
+
+A caller supplies a named YAML document directly to the engine. For example, a Kubernetes controller can preview a configuration it already holds in memory without staging a policy file.
+
+**Why this priority**: Automation needs the same validation and planning rules as file-based callers without managing temporary directories.
+
+**Independent Test**: Use a stub backend with fixed observations. Compare a document named `uplink` with the same YAML loaded from a tier containing only `uplink.yaml`.
+
+**Acceptance Scenarios**:
+
+1. **Given** the same content, logical name, options and observations, **When** callers use either source, **Then** policy names, warnings, contributions and plans agree. Preview calls only query and dry-run; apply executes the same plan.
+2. **Given** a configured tier containing an invalid file, **When** the caller supplies a valid in-memory document, **Then** the operation uses only that document and creates no temporary file.
+3. **Given** a sequence of policies, **When** an entry is invalid or a policy name repeats, **Then** the whole document fails before any backend call. Malformed YAML and a second YAML document also fail without falling back to files.
+4. **Given** a policy containing static fields and a dynamic provider, **When** applied or previewed from memory, **Then** FR-004 rejects it before any backend call.
+
 ### Edge Cases
 
 - No policy directories exist, or every configured tier is empty: apply succeeds with an empty plan; absent tiers are not errors.
@@ -72,7 +87,7 @@ A caller inspects the plan and backend validation without changing the system.
 
 
 - **FR-001 (operations)**: The engine MUST expose apply, query, and preview through its public Rust API. `diff` and `plan` MUST alias preview. Frontends MUST be able to perform these operations through the engine alone. Re-applying satisfied policy MUST execute no operations.
-- **FR-002 (pipeline)**: Apply and preview MUST load every configured tier atomically through SPEC-003, select whole policies by name under SPEC-005 FR-011, produce contributions, convert them under FR-003, reject dynamic sources under FR-004, query observed state, reconcile, and finally invoke SPEC-004 `apply` or `dry_run`. The default ordered roots and same-name shadowing MUST follow SPEC-005; callers MAY override the roots. Callers MUST be able to supply SPEC-002 `ApplyOptions` and SPEC-005 `MergeOptions`, retaining their specified defaults. Loader warnings, query diagnostics, and observation completeness MUST survive orchestration. Differently named overlapping contributions MUST reach reconciliation; only reconciliation's selected conflict policy decides whether conflicts prevent a plan.
+- **FR-002 (pipeline)**: By default, apply and preview MUST load every configured tier atomically through SPEC-003 and select whole policies by name under SPEC-005 FR-011. The default ordered roots and same-name shadowing MUST follow SPEC-005; callers MAY override the roots. Callers MAY instead supply one document under FR-012. For either source, the engine MUST produce contributions, convert them under FR-003, reject dynamic sources under FR-004, query observed state, reconcile, and finally invoke SPEC-004 `apply` or `dry_run`. Callers MUST be able to supply SPEC-002 `ApplyOptions` and SPEC-005 `MergeOptions`, retaining their specified defaults. Loader warnings, query diagnostics, and observation completeness MUST survive orchestration. Differently named overlapping contributions MUST reach reconciliation; only reconciliation's selected conflict policy decides whether conflicts prevent a plan.
 - **FR-003 (contribution conversion)**: Each produced static contribution MUST become a SPEC-005 `Contribution` keyed by its selected policy's unique name. Conversion MUST preserve its match, device type, fields, priority, and source. Keys MUST remain stable under input reordering; the engine MUST NOT merge contributions or invent keys to bypass SPEC-005's duplicate-key rejection. Future providers must include their registered location in their origin key under SPEC-005 FR-003.
 - **FR-004 (static-only semantics)**: A selected policy declaring a dynamic provider, or a produced dynamic contribution, MUST fail apply and preview before backend query or execution. The structured error MUST identify the policy and provider. Shadowed definitions do not produce contributions. Query MUST NOT load or produce policy contributions.
 - **FR-005 (namespace)**: The engine MUST use an injected backend bound to the current network namespace, supporting stub injection under SPEC-008. Accepting a different namespace or coordinating multiple namespaces is out of scope.
@@ -82,6 +97,7 @@ A caller inspects the plan and backend validation without changing the system.
 - **FR-009 (errors)**: A structured engine error type MUST distinguish loading and production failures, reconciliation validation and conflict failures, address-safety failures, backend query/apply/dry-run failures, dynamic-source rejection, and internal failures. Errors MUST retain their originating error and context. Failures after execution starts MUST preserve the complete available backend report. Cancellation and transport failure MUST NOT be reported as success.
 - **FR-010 (library boundary)**: The engine MUST live in `crates/netfyr-engine`. It MUST NOT call process exit, write stdout or stderr, use global mutable state, or require a specific async runtime. Any threads or processes it starts MUST remain owned by the engine. Cancellation MUST preserve SPEC-004's failure-reporting contract without implying rollback. CLI, daemon, and wire-adapter behavior belongs to later specifications.
 - **FR-011 (checkpoints deferred)**: This spec MUST NOT arm, bypass, or claim checkpoints or rollback. A checkpointed apply path must be specified before apply is presented as safe remote configuration (philosophy P6). The operation surface MUST permit a future checkpointed path with a confirmation window.
+- **FR-012 (in-memory policy input)**: The public Rust API MUST accept YAML text and a non-empty logical document name for apply and preview. For that invocation the document replaces all policy tiers. The engine MUST NOT inspect policy roots, stage files, or read process stdin. Frontends acquire the input. The loader MUST apply SPEC-003 single-file rules atomically, using the logical name as the filename stem for generated names and as the source in load diagnostics. Explicit policy names retain their meaning. Load errors MUST identify the document and preserve the cause without inventing a filesystem path. Existing filesystem callers MUST retain their current behavior.
 
 ### Key Entities
 
@@ -101,6 +117,7 @@ A caller inspects the plan and backend validation without changing the system.
 - **SC-007**: Reusing an engine instance is equivalent to a fresh invocation with the same inputs and observations; previous calls do not accumulate policy or plan state.
 - **SC-008**: Text and JSON renderings are deterministic for fixed results, and diff and plan produce identical output.
 - **SC-009**: Tier selection precedes production. Different names retain independent overlapping contributions; duplicate names within a tier fail before backend query.
+- **SC-010**: With fixed options, observations and backend responses, equivalent file and in-memory inputs produce identical contributions, plans, warnings and execution outcomes except for source locations. Tests cover a bare mapping, a sequence mixing bare and named policies, and `[]` with no fallback to configured tiers.
 
 ## Assumptions
 
